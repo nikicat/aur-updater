@@ -17,6 +17,18 @@ concurrency:
   group: aur-update
 
 jobs:
+  # This workflow pushes to the AUR, never here, so GitHub sees the repo as
+  # inactive and disables scheduled workflows after 60 days. Re-enabling an
+  # already-active workflow resets that timer.
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
+
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 120
