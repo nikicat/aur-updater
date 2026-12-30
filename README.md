@@ -1,11 +1,13 @@
-# aur-bisq-updater
+# aur-updater
 
-Daily GitHub Actions workflow that keeps the AUR packages
-[bisq](https://aur.archlinux.org/packages/bisq) (split packages:
-`bisq-desktop`, `bisq-cli`, `bisq-daemon`) and
-[bisq2](https://aur.archlinux.org/packages/bisq2) in sync with upstream
-[bisq-network/bisq](https://github.com/bisq-network/bisq) and
-[bisq-network/bisq2](https://github.com/bisq-network/bisq2) releases.
+Daily GitHub Actions workflow that keeps AUR packages in sync with their
+upstream GitHub releases:
+
+| AUR package | Upstream |
+|---|---|
+| [bisq](https://aur.archlinux.org/pkgbase/bisq) (split packages: `bisq-desktop`, `bisq-cli`, `bisq-daemon`) | [bisq-network/bisq](https://github.com/bisq-network/bisq) |
+| [bisq2](https://aur.archlinux.org/packages/bisq2) | [bisq-network/bisq2](https://github.com/bisq-network/bisq2) |
+| [gopass-secret-service](https://aur.archlinux.org/packages/gopass-secret-service) | [nikicat/gopass-secret-service](https://github.com/nikicat/gopass-secret-service) |
 
 ## How it works
 
@@ -17,7 +19,7 @@ matrix job per package:
    never overwritten.
 2. Compares `pkgver` against the latest upstream GitHub release.
 3. On a new version: bumps `pkgver`/`pkgrel`, imports the pinned Bisq
-   release signing key (fingerprint verified), and test-builds with
+   release signing key for `bisq` (fingerprint verified), and test-builds with
    `makepkg -s` (installs whatever the PKGBUILD declares as dependencies).
    - `bisq`: makepkg verifies the PGP-signed release tag (`?signed` +
      `validpgpkeys` in the PKGBUILD) and checks out the `bitcoind`
@@ -27,6 +29,8 @@ matrix job per package:
      key. The PKGBUILD pins the git source by sha256 of `git archive`
      instead; the workflow refreshes that pin with `updpkgsums` on bump
      (trust on first use — it records what GitHub served at bump time).
+   - `gopass-secret-service`: the PKGBUILD pins the release tarball by
+     sha256, refreshed on bump in the same way.
 4. Regenerates `.SRCINFO`, commits `Update to version X`, pushes to AUR.
 
 A failed run (bad signature, checksum mismatch, broken build) pushes
