@@ -38,11 +38,16 @@ jobs:
         include:
           - pkg: bisq
             repo: bisq-network/bisq
+            # The PKGBUILD verifies the release tag against the Bisq key.
+            bisq_key: true
           - pkg: bisq2
             repo: bisq-network/bisq2
             # bisq2 tags are not PGP-verifiable (lightweight tags on
             # GitHub-web-flow-signed commits), so the PKGBUILD pins the git
             # source by sha256 of `git archive` instead; refresh it on bump.
+            updpkgsums: true
+          - pkg: gopass-secret-service
+            repo: nikicat/gopass-secret-service
             updpkgsums: true
     container:
       # archlinux:base-devel as of 2026-07-06. Rolling image pinned by
@@ -90,7 +95,7 @@ jobs:
           fi
 
       - name: Import Bisq release signing key
-        if: steps.check.outputs.version
+        if: steps.check.outputs.version && matrix.bisq_key
         run: |
           curl -fsSL https://bisq.network/pubkey/E222AA02.asc -o /tmp/signing-key.asc
           fpr=$(gpg --show-keys --with-colons /tmp/signing-key.asc | awk -F: '$1 == "fpr" { print $10; exit }')
@@ -138,8 +143,8 @@ jobs:
           } >>"$HOME/.ssh/known_hosts"
           git config --global --add safe.directory "$PWD/aur"
           cd aur
-          git config user.name 'Bisq AUR Updater'
-          git config user.email 'aur-bisq-updater@noreply.invalid'
+          git config user.name 'AUR Updater'
+          git config user.email 'aur-updater@noreply.invalid'
           git remote set-url origin ssh://aur@aur.archlinux.org/${{ matrix.pkg }}.git
           git add PKGBUILD .SRCINFO
           if git diff --cached --quiet; then
@@ -147,7 +152,7 @@ jobs:
           else
             git commit \
               -m "Update to version $VERSION" \
-              -m 'Automated by https://github.com/nikicat/aur-bisq-updater'
+              -m "Automated by https://github.com/$GITHUB_REPOSITORY"
           fi
           git -c core.sshCommand="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes" \
             push ${{ steps.check.outputs.push_flags }} origin master
